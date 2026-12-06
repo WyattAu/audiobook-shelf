@@ -59,15 +59,45 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@stable
       - name: Check out estate siblings (path dependencies)
+        env:
+          ESTATE_TOKEN: ${{ secrets.ESTATE_TOKEN || github.token }}
         run: |
           # Every ../<name> path dependency in any manifest needs the
           # sibling cloned one level above the checkout, or the vet graph
-          # cannot resolve. Detected from the manifests, not configured.
-          SIBS=$(find . -name Cargo.toml -not -path '*/target/*' \
-            -exec grep -hoE 'path = "(\.\./)+([a-z0-9_-]+)"' {} \; 2>/dev/null \
-            | sed -E 's|path = "(\.\./)+||;s|"||' | sort -u)
-          for sib in $SIBS; do
-            git clone --depth 1 "https://github.com/WyattAu/$sib" "$GITHUB_WORKSPACE/../$sib"
+          # cannot resolve. Detected from the manifests, not configured —
+          # and scanned to a fixpoint, because a cloned sibling can itself
+          # name further siblings (audiobook-core ->
+          # ../text-kit/crates/text-kit broke the single-pass version).
+          # Multi-segment paths resolve to their first segment: estate
+          # repos ship their crate as <repo>/ or <repo>/crates/<repo>.
+          # A sibling that will not clone (private without ESTATE_TOKEN,
+          # or a non-repo path segment) warns and moves on; the cargo
+          # metadata failure below then names the missing package, which
+          # keeps the diagnosis honest without blocking on extras.
+          SIBS_RE='path = "(\.\./)+([a-z0-9_-]+)'
+          scan() {
+            find "$1" -name Cargo.toml -not -path '*/target/*' \
+              -exec grep -hoE "$SIBS_RE" {} \; 2>/dev/null \
+              | sed -E 's|path = "(\.\./)+||' | sort -u
+          }
+          pending="$GITHUB_WORKSPACE"
+          for pass in 1 2 3 4 5; do
+            fresh=""
+            for dir in $pending; do
+              for sib in $(scan "$dir"); do
+                dest="$GITHUB_WORKSPACE/../$sib"
+                [ -d "$dest" ] && continue
+                if git clone --depth 1 "https://github.com/WyattAu/$sib" "$dest" \
+                  || git clone --depth 1 \
+                       "https://x-access-token:${ESTATE_TOKEN}@github.com/WyattAu/$sib" "$dest"; then
+                  fresh="$fresh $dest"
+                else
+                  echo "::warning::sibling '$sib' did not clone (private and no ESTATE_TOKEN, or not a repo)"
+                fi
+              done
+            done
+            [ -z "${fresh// }" ] && break
+            pending="$fresh"
           done
       - name: Install cargo-vet
         run: cargo install --locked cargo-vet --version 0.10.2
