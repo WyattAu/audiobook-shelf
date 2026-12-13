@@ -35,6 +35,11 @@ permissions:
   contents: read
 
 jobs:
+  gate:
+    # CI-CORE C1: fmt/clippy from the shared kit; tests stay local below
+    # (ffmpeg + four sibling checkouts are not expressible in the kit).
+    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@kit-v1
+
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -106,12 +111,6 @@ jobs:
             ln -s "$GITHUB_WORKSPACE/$sibling" "$(dirname "$GITHUB_WORKSPACE")/$sibling"
           done
           ls -la "$(dirname "$GITHUB_WORKSPACE")"
-
-      - name: fmt
-        run: cargo fmt --check
-
-      - name: clippy
-        run: cargo clippy --all-features --all-targets -- -D warnings
 
       - name: test
         run: cargo test --all-features
