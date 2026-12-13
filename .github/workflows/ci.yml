@@ -40,6 +40,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
 
       - name: checkout engineering-standards (gate scripts)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
