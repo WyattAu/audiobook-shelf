@@ -1,0 +1,12 @@
+# audiobook-shelf
+
+> <!-- gen-agents-md v1 managed: begin (regenerate with scripts/gen-agents-md.py) --> Generated 2026-12-09 from engineering-standards/estate.yml.
+
+- [CHANGELOG.md](CHANGELOG.md)
+- [Cargo.toml](Cargo.toml)
+- [LICENSE-APACHE](LICENSE-APACHE)
+- [SECURITY.md](SECURITY.md)
+- [deny.toml](deny.toml)
+- [examples](examples/)
+- [src](src/)
+- [supply-chain](supply-chain/)
